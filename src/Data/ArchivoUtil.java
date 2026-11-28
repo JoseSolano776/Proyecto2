@@ -10,11 +10,11 @@ public class ArchivoUtil {
     private static final String CARPETA = "Data";
     
     public static String codificar(String texto) {
-        return texto == null ? "" : texto;
+        return texto == null ? "" : texto.replace("\t", " ").replace("\n", " ");
     }
 
     public static String decodificar(String texto) {
-        return texto == null ? "" : texto.replace("\t", " ").replace("\n", " ").replace("\r", " ");
+        return texto == null ? "" : texto;
     }
 
     public static String[] leer(String nombreArchivo) throws IOException {
