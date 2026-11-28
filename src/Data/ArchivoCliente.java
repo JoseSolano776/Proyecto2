@@ -8,7 +8,7 @@ public class ArchivoCliente {
     private final String archivo = "Cliente.txt";
 
     public boolean registrar(Cliente cliente) {
-        if (cliente == null || cliente.getCedula() == null || existe(cliente.getCedula())) {
+        if (cliente == null || cliente.getCedula() == null || cliente.getDireccion() == null || existe(cliente.getCedula())) {
             return false;
         }
         try {

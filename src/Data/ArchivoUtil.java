@@ -14,7 +14,7 @@ public class ArchivoUtil {
     }
 
     public static String decodificar(String texto) {
-        return texto == null ? "" : texto;
+        return texto == null ? "" : texto.replace("\t", " ").replace("\n", " ").replace("\r", " ");
     }
 
     public static String[] leer(String nombreArchivo) throws IOException {
