@@ -1,5 +1,4 @@
-305480458	Luis Pablo		Cartago
-302580415	Jose Solano		Turrialba
-302140785	Adrian Fuentes		Guapiles
-306980478	Keren Ballestero	Talamanca
-105470496	Juanca Zamora		San Jose
+A305480458Luis Pablo                              Cartago                                                     
+A302580415Jose Solano                             Turrialba                                                   
+A302140785Adrian Fuentes                          Guapiles                                                    
+A306980478Keren Ballestero                        Talamanca                                                   

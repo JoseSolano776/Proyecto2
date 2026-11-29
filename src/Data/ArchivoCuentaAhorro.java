@@ -10,97 +10,133 @@ public class ArchivoCuentaAhorro {
     private final String archivo = "CuentaAhorro.txt";
     private final ArchivoCliente archivoCliente = new ArchivoCliente();
 
+    // Estados del registro
+    private static final char ACTIVO = 'A';
+    private static final char ELIMINADO = 'D';
+
+    // Tamaños de los campos
+    private static final int TAM_REGISTRO_ESTADO = 1;
+    private static final int TAM_CONSECUTIVO = 6;
+    private static final int TAM_NUM_CUENTA = 12;
+    private static final int TAM_TIPO_MONEDA = 1;
+    private static final int TAM_FECHA = 13;
+    private static final int TAM_CEDULA = 9;
+    private static final int TAM_ESTADO_CUENTA = 1;
+    private static final int TAM_SALDO = 12;
+    private static final int TAM_TASA = 8;
+
+    // Tamaño total del registro
+    private static final int TAM_REGISTRO = TAM_REGISTRO_ESTADO + TAM_CONSECUTIVO + TAM_NUM_CUENTA + TAM_TIPO_MONEDA + TAM_FECHA + TAM_CEDULA + TAM_ESTADO_CUENTA + TAM_SALDO + TAM_TASA;
+
+    // Registrar una cuenta de ahorro
     public boolean registrar(CuentaAhorro cuenta) {
+
         if (cuenta == null || cuenta.getCliente() == null || existe(cuenta.getNumCuenta()) || archivoCliente.buscar(cuenta.getCliente().getCedula()) == null) {
             return false;
         }
+
         try {
-            String registro = cuenta.getConsecutivo() + "\t" + ArchivoUtil.codificar(cuenta.getNumCuenta()) + "\t"
-                    + cuenta.getTipoMoneda() + "\t" + cuenta.getFechaApertura().getTime() + "\t"
-                    + ArchivoUtil.codificar(cuenta.getCliente().getCedula()) + "\t" + cuenta.getEstado() + "\t"
-                    + cuenta.getSaldo() + "\t" + cuenta.getTasaInteres();
+            String registro = ACTIVO
+                    + ArchivoUtil.completarCeros(cuenta.getConsecutivo(), TAM_CONSECUTIVO)
+                    + ArchivoUtil.completar(cuenta.getNumCuenta(), TAM_NUM_CUENTA)
+                    + cuenta.getTipoMoneda()
+                    + ArchivoUtil.completar(String.valueOf(cuenta.getFechaApertura().getTime()),TAM_FECHA)
+                    + ArchivoUtil.completar(cuenta.getCliente().getCedula(), TAM_CEDULA)
+                    + cuenta.getEstado()
+                    + ArchivoUtil.completar(String.valueOf(cuenta.getSaldo()), TAM_SALDO)
+                    + ArchivoUtil.completar(String.valueOf(cuenta.getTasaInteres()), TAM_TASA);
+
             ArchivoUtil.agregar(archivo, registro);
             return true;
-        } catch (IOException e) {
+        } catch (IOException | IllegalArgumentException e) {
             return false;
         }
     }
 
+    // Verificar si existe una cuenta activa por número
     public boolean existe(String numeroCuenta) {
         return buscarPorNumeroCuenta(numeroCuenta) != null;
     }
 
+    // Buscar una cuenta por número
     public CuentaAhorro buscarPorNumeroCuenta(String numeroCuenta) {
+        if (numeroCuenta == null) {
+            return null;
+        }
+
         try {
-            String[] registros = ArchivoUtil.leer(archivo);
+            String[] registros = ArchivoUtil.leer(archivo, TAM_REGISTRO);
             for (String registro : registros) {
-                String[] dato = registro.split("\t", -1);
-                if (dato.length == 8 && dato[1].equals(numeroCuenta)) {
-                    Cliente cliente = archivoCliente.buscar(dato[4]);
-                    if (cliente == null) {
-                        return null;
+                if (registro.charAt(0) == ACTIVO) {
+                    String numCuenta = ArchivoUtil.decodificar(registro.substring(TAM_REGISTRO_ESTADO + TAM_CONSECUTIVO, TAM_REGISTRO_ESTADO + TAM_CONSECUTIVO + TAM_NUM_CUENTA));
+
+                    if (numCuenta.equals(numeroCuenta)) {
+                        return reconstruirCuenta(registro);
                     }
-                    return new CuentaAhorro(Integer.parseInt(dato[0]), dato[1], Float.parseFloat(dato[6]),
-                            Float.parseFloat(dato[7]), dato[5].charAt(0), dato[2].charAt(0), new Date(Long.parseLong(dato[3])), cliente);
                 }
             }
         } catch (IOException | IllegalArgumentException e) {
             return null;
         }
+
         return null;
     }
-    
+
+    // Buscar las cuentas activas de un cliente por cédula
     public CuentaAhorro[] buscar(String cedula) {
         CuentaAhorro[] temporal = new CuentaAhorro[100];
         int contador = 0;
+        if (cedula == null) {
+            return new CuentaAhorro[0];
+        }
 
         try {
-            for (String registro : ArchivoUtil.leer(archivo)) {
-                String[] dato = registro.split("\t", -1);
+            String[] registros = ArchivoUtil.leer(archivo, TAM_REGISTRO);
+            for (String registro : registros) {
+                if (registro.charAt(0) == ACTIVO && contador < temporal.length) {
+                    String datoCedula = ArchivoUtil.decodificar(
+                            registro.substring(TAM_REGISTRO_ESTADO + TAM_CONSECUTIVO + TAM_NUM_CUENTA + TAM_TIPO_MONEDA + TAM_FECHA, TAM_REGISTRO_ESTADO + TAM_CONSECUTIVO + TAM_NUM_CUENTA + TAM_TIPO_MONEDA + TAM_FECHA + TAM_CEDULA));
 
-                if (dato.length == 8 && dato[4].equals(cedula) && contador < temporal.length) {
-                    Cliente cliente = archivoCliente.buscar(dato[4]);
-
-                    if (cliente != null) {
-                        temporal[contador++] = new CuentaAhorro(
-                                Integer.parseInt(dato[0]), dato[1],
-                                Float.parseFloat(dato[6]), Float.parseFloat(dato[7]),
-                                dato[5].charAt(0), dato[2].charAt(0),
-                                new Date(Long.parseLong(dato[3])), cliente);
+                    if (datoCedula.equals(cedula)) {
+                        CuentaAhorro cuenta = reconstruirCuenta(registro);
+                        if (cuenta != null) {
+                            temporal[contador++] = cuenta;
+                        }
                     }
                 }
             }
+
         } catch (IOException | IllegalArgumentException e) {
             return new CuentaAhorro[0];
         }
 
         CuentaAhorro[] resultado = new CuentaAhorro[contador];
-
         for (int i = 0; i < contador; i++) {
             resultado[i] = temporal[i];
         }
-
         return resultado;
     }
 
+    // Consultar todas las cuentas activas
     public CuentaAhorro[] consultarTodos() {
         CuentaAhorro[] temporal = new CuentaAhorro[100];
         int contador = 0;
+
         try {
-            String[] registros = ArchivoUtil.leer(archivo);
+            String[] registros = ArchivoUtil.leer(archivo, TAM_REGISTRO);
             for (String registro : registros) {
-                String[] dato = registro.split("\t", -1);
-                if (dato.length == 8 && contador < temporal.length) {
-                    Cliente cliente = archivoCliente.buscar(dato[4]);
-                    if (cliente != null) {
-                        temporal[contador++] = new CuentaAhorro(Integer.parseInt(dato[0]), dato[1],
-                                Float.parseFloat(dato[6]), Float.parseFloat(dato[7]), dato[5].charAt(0), dato[2].charAt(0), new Date(Long.parseLong(dato[3])), cliente);
+                if (registro.charAt(0) == ACTIVO && contador < temporal.length) {
+                    CuentaAhorro cuenta = reconstruirCuenta(registro);
+                    if (cuenta != null) {
+                        temporal[contador++] = cuenta;
                     }
                 }
             }
+
         } catch (IOException | IllegalArgumentException e) {
             return new CuentaAhorro[0];
         }
+
         CuentaAhorro[] resultado = new CuentaAhorro[contador];
         for (int i = 0; i < contador; i++) {
             resultado[i] = temporal[i];
@@ -108,22 +144,32 @@ public class ArchivoCuentaAhorro {
         return resultado;
     }
 
+    // Actualizar una cuenta
     public boolean actualizar(CuentaAhorro cuenta) {
+
         if (cuenta == null) {
             return false;
         }
+
         try {
-            String[] registros = ArchivoUtil.leer(archivo);
+            String[] registros = ArchivoUtil.leer(archivo, TAM_REGISTRO);
             boolean encontrado = false;
+
             for (int i = 0; i < registros.length; i++) {
-                String[] dato = registros[i].split("\t", -1);
-                if (dato.length == 8 && dato[1].equals(cuenta.getNumCuenta())) {
-                    registros[i] = dato[0] + "\t" + dato[1] + "\t" + dato[2] + "\t" + dato[3] + "\t" + dato[4] + "\t"
-                            + cuenta.getEstado() + "\t" + cuenta.getSaldo() + "\t" + cuenta.getTasaInteres();
-                    encontrado = true;
-                    break;
+                String registro = registros[i];
+                
+                if (registro.charAt(0) == ACTIVO) {
+                    String numCuenta = ArchivoUtil.decodificar(registro.substring(TAM_REGISTRO_ESTADO + TAM_CONSECUTIVO, TAM_REGISTRO_ESTADO + TAM_CONSECUTIVO + TAM_NUM_CUENTA));
+
+                    if (numCuenta.equals(cuenta.getNumCuenta())) {
+                        registros[i] = registro.substring(0, TAM_REGISTRO_ESTADO + TAM_CONSECUTIVO + TAM_NUM_CUENTA + TAM_TIPO_MONEDA + TAM_FECHA + TAM_CEDULA) + cuenta.getEstado() 
+                                + ArchivoUtil.completar(String.valueOf(cuenta.getSaldo()),TAM_SALDO) + ArchivoUtil.completar(String.valueOf(cuenta.getTasaInteres()),TAM_TASA);
+                        encontrado = true;
+                        break;
+                    }
                 }
             }
+
             if (encontrado) {
                 ArchivoUtil.reescribir(archivo, registros);
             }
@@ -133,29 +179,91 @@ public class ArchivoCuentaAhorro {
         }
     }
 
+    // Borrado lógico de una cuenta
     public boolean eliminar(String numeroCuenta) {
+        if (numeroCuenta == null) {
+            return false;
+        }
+
         try {
-            String[] registros = ArchivoUtil.leer(archivo), temporal = new String[registros.length];
-            int contador = 0;
-            boolean eliminado = false;
-            for (String registro : registros) {
-                String[] dato = registro.split("\t", -1);
-                if (dato.length == 8 && dato[1].equals(numeroCuenta)) {
-                    eliminado = true;
-                } else {
-                    temporal[contador++] = registro;
+            String[] registros = ArchivoUtil.leer(archivo, TAM_REGISTRO);
+            for (int i = 0; i < registros.length; i++) {
+                String registro = registros[i];
+                if (registro.charAt(0) == ACTIVO) {
+                    String numCuenta = ArchivoUtil.decodificar(registro.substring(TAM_REGISTRO_ESTADO + TAM_CONSECUTIVO, TAM_REGISTRO_ESTADO + TAM_CONSECUTIVO + TAM_NUM_CUENTA));
+
+                    if (numCuenta.equals(numeroCuenta)) {
+                        registros[i] = ELIMINADO + registro.substring(1);
+                        ArchivoUtil.reescribir(archivo, registros);
+                        return true;
+                    }
                 }
             }
-            if (eliminado) {
-                String[] exacto = new String[contador];
-                for (int i = 0; i < contador; i++) {
-                    exacto[i] = temporal[i];
-                }
-                ArchivoUtil.reescribir(archivo, exacto);
-            }
-            return eliminado;
         } catch (IOException | IllegalArgumentException e) {
             return false;
+        }
+
+        return false;
+    }
+
+    // Depurar
+    public boolean depurar() {
+        try {
+            String[] registros = ArchivoUtil.leer(archivo, TAM_REGISTRO);
+            int contador = 0;
+            for (String registro : registros) {
+                if (registro.charAt(0) == ACTIVO) {
+                    contador++;
+                }
+            }
+
+            String[] activos = new String[contador];
+            int posicion = 0;
+            for (String registro : registros) {
+                if (registro.charAt(0) == ACTIVO) {
+                    activos[posicion++] = registro;
+                }
+            }
+            ArchivoUtil.reescribir(archivo, activos);
+            return true;
+        } catch (IOException | IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    // Reconstruir un objeto CuentaAhorro desde un registro
+    private CuentaAhorro reconstruirCuenta(String registro) {
+
+        try {
+            int inicioConsecutivo = TAM_REGISTRO_ESTADO;
+            int inicioNumCuenta = inicioConsecutivo + TAM_CONSECUTIVO;
+            int inicioMoneda = inicioNumCuenta + TAM_NUM_CUENTA;
+            int inicioFecha = inicioMoneda + TAM_TIPO_MONEDA;
+            int inicioCedula = inicioFecha + TAM_FECHA;
+            int inicioEstadoCuenta = inicioCedula + TAM_CEDULA;
+            int inicioSaldo = inicioEstadoCuenta + TAM_ESTADO_CUENTA;
+            int inicioTasa = inicioSaldo + TAM_SALDO;
+
+            int consecutivo = Integer.parseInt(
+                    registro.substring(inicioConsecutivo, inicioConsecutivo + TAM_CONSECUTIVO).trim());
+
+            String numCuenta = ArchivoUtil.decodificar(registro.substring(inicioNumCuenta, inicioNumCuenta + TAM_NUM_CUENTA));
+            char tipoMoneda = registro.charAt(inicioMoneda);
+            Date fecha = new Date(Long.parseLong(registro.substring(inicioFecha, inicioFecha + TAM_FECHA).trim()));
+            String cedula = ArchivoUtil.decodificar(registro.substring(inicioCedula, inicioCedula + TAM_CEDULA));
+            char estadoCuenta = registro.charAt(inicioEstadoCuenta);
+            float saldo = Float.parseFloat(registro.substring(inicioSaldo, inicioSaldo + TAM_SALDO).trim());
+            float tasa = Float.parseFloat(registro.substring(inicioTasa, inicioTasa + TAM_TASA).trim());
+            Cliente cliente = archivoCliente.buscar(cedula);
+
+            if (cliente == null) {
+                return null;
+            }
+            return new CuentaAhorro(
+                    consecutivo, numCuenta, saldo, tasa,
+                    estadoCuenta, tipoMoneda, fecha, cliente);
+        } catch (IllegalArgumentException e) {
+            return null;
         }
     }
 }
