@@ -4,6 +4,7 @@
  */
 package Controller;
 
+import Data.ArchivoCuentaAhorro;
 import Model.Cuenta;
 import Model.CuentaAhorro;
 
@@ -13,13 +14,57 @@ import Model.CuentaAhorro;
  */
 public class CuentaAhorroController {
     
+private ArchivoCuentaAhorro archivo;   
+    
+    
+    
+    public CuentaAhorroController(){
+        archivo = new ArchivoCuentaAhorro();
+    }
+    
+    public boolean insertar(CuentaAhorro cuenta){
+        return archivo.registrar(cuenta);
+    }
+    
+    public CuentaAhorro buscar(String numeroCuenta){
+        return archivo.buscar(numeroCuenta);
+    }
+    
+    public CuentaAhorro[] consultarTodos(){
+        return archivo.consultarTodos();
+    }
+    
+    public boolean guardar(CuentaAhorro cuenta){
+        return archivo.actualizar(cuenta);
+    }
+    
+    public boolean borrar(String numeroCuenta){
+        return archivo.eliminar(numeroCuenta);
+    }
+    
+    public boolean existe(String numeroCuenta){
+        return archivo.existe(numeroCuenta);
+    }
+    
+    
+    
+    
+    
+    
+    
+    
 public boolean depositar(Cuenta cuenta, float monto){
     CuentaAhorro ahorro = (CuentaAhorro) cuenta;
     
     if (ahorro.getEstado() != 'A' || monto <= 0){
         return false;
     }
-    return ahorro.deposito(monto);
+    
+    if(ahorro.deposito(monto)){
+        return archivo.actualizar(ahorro);
+    }
+    
+    return false;
     
 }
 
@@ -32,7 +77,12 @@ public boolean retirar(Cuenta cuenta, float monto){
      return false;
  }
  
- return ahorro.retiro(monto);
+if(ahorro.retiro(monto)){
+        return archivo.actualizar(ahorro);
+    } 
+ 
+ 
+ return false;
 }
 
 public boolean actualizarTaza(Cuenta cuenta, float tasa){
@@ -41,7 +91,8 @@ public boolean actualizarTaza(Cuenta cuenta, float tasa){
     CuentaAhorro ahorro = (CuentaAhorro) cuenta;
     
     ahorro.setTasaInteres(tasa);
-    return true;
+    
+    return archivo.actualizar(ahorro);
 }
 
 
@@ -52,7 +103,7 @@ public boolean asignarInteres(Cuenta cuenta){
     
     ahorro.calculoIntereses();
     
-    return true;
+    return archivo. actualizar(ahorro);
 }
 
 
@@ -66,9 +117,8 @@ public boolean cambiarEstado(Cuenta cuenta, char estado){
     
     ahorro.setEstado(estado);
     
-    return true;
+    return archivo.actualizar(ahorro);
 }
-
 
 
 

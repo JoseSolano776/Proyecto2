@@ -4,6 +4,7 @@
  */
 package Controller;
 
+import Data.ArchivoTransaccion;
 import Model.CuentaAhorro;
 import Model.Transaccion;
 import java.util.Date;
@@ -14,16 +15,19 @@ import java.util.Date;
  */
 public class TransaccionController {
     
-    private Transaccion[] transacciones = new Transaccion[200];
-    private int contador = 0;
+     private ArchivoTransaccion archivo;
+    
+    public TransaccionController() {
+        archivo = new ArchivoTransaccion();
+    }
     
     public boolean registrarTransaccion(float monto, char tipo, CuentaAhorro cuenta){
       
-        if(contador >= transacciones.length || cuenta == null){
-            return false;
-        }
+       if (cuenta == null || monto <= 0){
+           return false;
+       }
         
-        if (monto <= 0 || tipo != 'D' && tipo != 'R'){
+        if ( tipo != 'D' && tipo != 'R'){
         return false;
         }
         
@@ -38,19 +42,39 @@ public class TransaccionController {
         
         Transaccion transaccion = new Transaccion(monto,tipo,new Date(),cuenta);
             
-          transacciones [contador] = transaccion;
-          contador++;
           
-          return true;
+          
+          return archivo.registrar(transaccion);
         }
         
         
-      public Transaccion buscarTransaccion(int posicion){
+      public Transaccion buscarTransaccion(String idTrasaccion){
         
-          if(posicion < 0 || posicion >= contador){
-              return null;
-          }
-          return transacciones[posicion];
+         return archivo.buscar(idTrasaccion);
+      }
+      
+      public boolean existeTrasaccion(String idTransaccion){
+          
+          return archivo.existe(idTransaccion);
+      }
+    
+      public  Transaccion[] consultarPorCuenta(String numeroCuenta){
+          
+          return archivo.consultarPorCuenta(numeroCuenta);
+      }
+    
+      
+      public Transaccion[] consultarPorFecha(String numeroCuenta,Date fechaInicio, Date fechafin){
+       return archivo.consultarPorFecha(numeroCuenta, fechaInicio, fechafin);
+      }
+      
+      public boolean eliminarTrasaccion(String idTransaccion){
+          return archivo.eliminar(idTransaccion);
+      }  
+      
+      public boolean EliminarPorCuenta(String numeroCuenta){
+          
+          return archivo.eliminarPorCuenta(numeroCuenta);
       }
     
     
