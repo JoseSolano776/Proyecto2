@@ -27,7 +27,7 @@ private ArchivoCuentaAhorro archivo;
     }
     
     public CuentaAhorro buscar(String numeroCuenta){
-        return archivo.buscar(numeroCuenta);
+        return archivo.buscarPorNumeroCuenta(numeroCuenta);
     }
     
     public CuentaAhorro[] consultarTodos(){
@@ -46,7 +46,9 @@ private ArchivoCuentaAhorro archivo;
         return archivo.existe(numeroCuenta);
     }
     
-    
+    public boolean depurar(){
+        return archivo.depurar();
+    }
     
     
     

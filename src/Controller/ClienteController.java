@@ -52,6 +52,9 @@ public class ClienteController {
    public boolean ExisteCliente(String cedula){
        return archivo.existe(cedula);
    }
-    
+   
+   public boolean depurar(){
+       return archivo.depurar();
+   }
     
 }
