@@ -49,9 +49,10 @@ private ArchivoCuentaAhorro archivo;
     public boolean depurar(){
         return archivo.depurar();
     }
-    
-    
-    
+
+     public CuentaAhorro[] buscarPorCedula(String cedula) {
+        return archivo.buscar(cedula);
+    }
     
     
     
